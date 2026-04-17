@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Scripts SQL em Lote</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(16, 185, 129, 0.15), transparent 25%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #60a5fa, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .help-text {
+            font-weight: 400;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.8rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px var(--accent-glow), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px var(--accent-glow), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .output-group {
+            margin-top: 1rem;
+        }
+
+        .output-group textarea {
+            height: 250px;
+            border-color: var(--success-color);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .output-group textarea:focus {
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+        }
+
+        .copy-btn {
+            background-color: transparent;
+            border: 1px solid var(--success-color);
+            color: var(--success-color);
+            padding: 0.3rem 1rem;
+            font-size: 0.85rem;
+            border-radius: 4px;
+            margin-left: auto;
+            box-shadow: none;
+        }
+        
+        .copy-btn:hover {
+            background-color: var(--success-color);
+            color: white;
+            box-shadow: none;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Gerador Dinâmico de Scripts SQL</h1>
+            <p>Transforme suas planilhas do Excel em scripts SQL prontos para execução em massa.</p>
+        </div>
+
+        <div class="grid">
+            <div class="input-group">
+                <div style="display:flex; justify-content: space-between; align-items:flex-end;">
+                    <label style="margin-bottom:0.5rem; display:block;">
+                        1. Template do Script SQL
+                        <span class="help-text">Use {{nome_da_coluna}} como variável</span>
+                    </label>
+                    <div style="margin-bottom: 0.5rem;">
+                        <button onclick="saveCustomPreset()" style="background-color: var(--success-color); padding: 0.4rem 1rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem;" title="Salvar seu texto atual na caixa como um Novo Preset">💾 Salvar Novo</button>
+                        <button onclick="editPresetName()" id="editPresetBtn" style="background-color: #3b82f6; padding: 0.4rem 0.8rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem;" title="Renomear este script">✏️ Renomear</button>
+                        <button onclick="deleteCustomPreset()" id="deletePresetBtn" style="background-color: #ef4444; padding: 0.4rem 0.8rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem; display:none;" title="Excluir o script selecionado">🗑️ Excluir</button>
+                    </div>
+                </div>
+                <select id="templatePreset" onchange="changePreset()" style="margin-bottom: 0.8rem; padding: 0.6rem; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-weight: 500; font-size: 0.95rem; cursor: pointer; outline: none;">
+                </select>
+                <textarea id="template" placeholder="Ex: insert into tabela values ('{{nome}}', '{{cpf}}');"></textarea>
+            </div>
+
+            <div class="input-group">
+                <label>
+                    2. Dados da Planilha (Cole do Excel)
+                    <span class="help-text" style="color: #60a5fa;">Atenção: A primeira linha pode ser o cabeçalho ou já os dados.</span>
+                </label>
+                <textarea id="data" placeholder="Cole aqui os dados copiados do Excel...&#10;Ex:&#10;nome&#9;email&#9;cpf (a ordem das colunas e as colunas do meio não importam!)&#10;João&#9;joao@a.com&#9;123"></textarea>
+                
+                <div style="margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+                    <input type="checkbox" id="hasHeaders" checked style="width: 16px; height: 16px; accent-color: var(--accent-color); cursor: pointer;">
+                    <label for="hasHeaders" style="margin: 0; font-weight: normal; cursor: pointer;">A 1ª linha colada tem os nomes das colunas (cabeçalho)</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button onclick="generateSQL()">Gerar Script Concatenado 🚀</button>
+        </div>
+
+        <div class="output-group input-group">
+            <label>
+                3. Script Final Gerado
+                <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copiar Tudo</button>
+            </label>
+            <textarea id="output" readonly placeholder="Seu script pronto para execução aparecerá aqui..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        const basePresets = {
+            usuario: {
+                name: "📌 Script 1: Criar Usuário",
+                template: "insert into NSSeguranca..usuario values (NEWID(),'{{nome}}','{{e-mail}}','{{login}}','Newspace@2026*','0','1',GETDATE(),GETDATE(),GETDATE(),'0','0',null,'{{cpf}}',null,null,null,GETDATE())",
+                data: "NOME\tE-MAIL\tLOGIN\tCPF\n",
+                hasHeaders: true
+            },
+            grupo: {
+                name: "📌 Script 2: Atribuir a Grupos",
+                template: "INSERT INTO NSSeguranca..UsuarioGrupo VALUES ( NEWID() ,'{{idusuario}}','{{idgrupo}}', 0 , null)",
+                data: "IDUSUARIO\tNOME\tIDGRUPO\tDESCRIÇÃO\n",
+                hasHeaders: true
+            },
+            pdncore: {
+                name: "📌 Script 3: Cadastro PDNCORE",
+                template: "use NSCORE_BRADSERVICOS Exec usp_CriarUsuario @UserId = '{{login}}', @Nome = '{{nome}}', @Email = '{{e-mail}}', @Senha = 'Newspace@2026*', @TrocarSenha = 0, @CPFCNPJ = '{{cpf}}', @Telefone = '{{telefone}}', @UsuarioTipo = 0, @ChaveGrupo = '{{chavegrupo}}'",
+                data: "NOME\tE-MAIL\tLOGIN\tCPF\tTELEFONE\tCHAVEGRUPO\n",
+                hasHeaders: true
+            },
+            grupo_pdncore: {
+                name: "📌 Script 4: Grupo PDNCORE",
+                template: "INSERT INTO NSCORE_BRADDAC..UsuarioGrupo ( IdUsuarioGrupo, IdEstado, IdUsuario, IdGrupo, Inclusao, Atualizacao ) VALUES ( NEWID(), 'ATI', '{{idusuario}}', '{{idgrupo}}', GETDATE(), GETDATE() )",
+                data: "IDUSUARIO\tNOME\tIDGRUPO\tDESCRIÇÃO\n",
+                hasHeaders: true
+            },
+            consulta_sql: {
+                name: "📌 Script 5: Consulta SQL",
+                template: "'{{1}}',",
+                data: "",
+                hasHeaders: false
+            }
+        };
+
+        let presets = {};
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadPresets();
+            // Default select on first load
+            if(!document.getElementById('templatePreset').value || document.getElementById('templatePreset').value === 'custom') {
+                document.getElementById('templatePreset').value = 'usuario';
+                changePreset();
+            }
+        });
+
+        function loadPresets() {
+            presets = JSON.parse(JSON.stringify(basePresets)); // Copia limpa
+            
+            const savedCustom = localStorage.getItem('sqlGeneratorPresets');
+            if (savedCustom) {
+                Object.assign(presets, JSON.parse(savedCustom));
+            }
+            
+            // Carrega os nomes renomeados (se a usuária alterou)
+            const savedNames = localStorage.getItem('sqlPresetNames');
+            if (savedNames) {
+                const customNames = JSON.parse(savedNames);
+                for(let key in customNames) {
+                    if(presets[key]) {
+                        presets[key].name = customNames[key];
+                    }
+                }
+            }
+            
+            renderDropdown();
+        }
+
+        function renderDropdown() {
+            const select = document.getElementById('templatePreset');
+            const currentVal = select.value;
+            select.innerHTML = '';
+            
+            for(let key in presets) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.innerText = presets[key].name;
+                select.appendChild(opt);
+            }
+            
+            const customOpt = document.createElement('option');
+            customOpt.value = 'custom';
+            customOpt.innerText = '✏️ Script Livre / Escrever Novo';
+            select.appendChild(customOpt);
+
+            if (presets[currentVal] || currentVal === 'custom') {
+                select.value = currentVal;
+            }
+            
+            updateDeleteBtn();
+        }
+
+        function updateDeleteBtn() {
+            const val = document.getElementById('templatePreset').value;
+            // Botão excluir
+            if (val !== 'custom' && !basePresets[val]) {
+                document.getElementById('deletePresetBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('deletePresetBtn').style.display = 'none';
+            }
+            
+            // Botão renomear
+            if (val !== 'custom') {
+                document.getElementById('editPresetBtn').style.display = 'inline-block';
+            } else {
+                document.getElementById('editPresetBtn').style.display = 'none';
+            }
+        }
+
+        function editPresetName() {
+            const val = document.getElementById('templatePreset').value;
+            if (val === 'custom') return;
+            
+            const currentName = presets[val].name;
+            const newName = prompt("Digite o novo nome para este script:", currentName);
+            
+            if (newName && newName.trim() !== "") {
+                let customNames = JSON.parse(localStorage.getItem('sqlPresetNames') || '{}');
+                customNames[val] = newName.trim();
+                localStorage.setItem('sqlPresetNames', JSON.stringify(customNames));
+                
+                loadPresets();
+                document.getElementById('templatePreset').value = val;
+                changePreset();
+            }
+        }
+
+        function saveCustomPreset() {
+            const currentTemplate = document.getElementById('template').value.trim();
+            if(!currentTemplate) {
+                alert("A caixa de template não pode estar vazia para salvar!");
+                return;
+            }
+            
+            const presetName = prompt("Digite um nome para o seu novo script (Ex: Script 3: Deletar Usuário):");
+            if (!presetName) return;
+
+            // Transforma o nome em uma pequena chave sem espaço
+            const baseKey = "custom_" + Date.now();
+            
+            const customSaved = JSON.parse(localStorage.getItem('sqlGeneratorPresets') || '{}');
+            customSaved[baseKey] = {
+                name: "⭐ " + presetName,
+                template: currentTemplate,
+                data: document.getElementById('data').value,
+                hasHeaders: document.getElementById('hasHeaders').checked
+            };
+            
+            localStorage.setItem('sqlGeneratorPresets', JSON.stringify(customSaved));
+            loadPresets();
+            document.getElementById('templatePreset').value = baseKey;
+            changePreset();
+            alert("Script salvo com sucesso! Agora ele estará sempre na lista.");
+        }
+
+        function deleteCustomPreset() {
+            const val = document.getElementById('templatePreset').value;
+            if (val === 'custom' || basePresets[val]) return;
+
+            if(confirm("Tem certeza que deseja excluir esse script salvo?")) {
+                const customSaved = JSON.parse(localStorage.getItem('sqlGeneratorPresets') || '{}');
+                delete customSaved[val];
+                localStorage.setItem('sqlGeneratorPresets', JSON.stringify(customSaved));
+                loadPresets();
+                document.getElementById('templatePreset').value = 'usuario';
+                changePreset();
+            }
+        }
+
+        function changePreset() {
+            const val = document.getElementById('templatePreset').value;
+            if (val && presets[val]) {
+                document.getElementById('template').value = presets[val].template;
+                document.getElementById('data').value = presets[val].data;
+                const checkbox = document.getElementById('hasHeaders');
+                if (checkbox && presets[val].hasHeaders !== undefined) {
+                    checkbox.checked = presets[val].hasHeaders;
+                }
+            } else if (val === 'custom') {
+                document.getElementById('template').value = '';
+                document.getElementById('template').focus();
+            }
+            updateDeleteBtn();
+        }
+
+        // Se o usuário digitar algo manual no template, muda o dropdown pra "Custom"
+        document.getElementById('template').addEventListener('input', () => {
+            document.getElementById('templatePreset').value = 'custom';
+            updateDeleteBtn();
+        });
+
+        function generateSQL() {
+            const template = document.getElementById('template').value;
+            const dataText = document.getElementById('data').value.trim();
+            const outputArea = document.getElementById('output');
+            const copyBtn = document.getElementById('copyBtn');
+
+            if (!dataText || !template) {
+                alert("Preencha o template e os dados para gerar o script.");
+                return;
+            }
+
+            let hasHeadersCheckbox = document.getElementById('hasHeaders').checked;
+            
+            // O Excel colado gera linhas separadas por \n e colunas por \t (tabulações)
+            const rows = dataText.split('\n').filter(r => r.trim() !== '');
+            if (rows.length === 0) {
+                alert("Por favor, cole os dados do Excel.");
+                return;
+            }
+
+            // AUTO-CORREÇÃO INTELIGENTE: Se a primeira linha já tem cara de dado (GUID), então NÃO É cabeçalho.
+            // Isso salva a vida do usuário se ele esquecer de desmarcar a caixinha ao colar dados puros!
+            if (hasHeadersCheckbox && rows.length > 0) {
+                const firstRowCols = rows[0].split('\t');
+                const isGuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/i;
+                if (firstRowCols.some(c => isGuid.test(c.trim()))) {
+                    hasHeadersCheckbox = false;
+                    document.getElementById('hasHeaders').checked = false; // Desmarca informando visualmente
+                }
+            }
+
+            let headers = [];
+            let startIndex = 0;
+
+            if (hasHeadersCheckbox) {
+                // A primeira linha são os cabeçalhos nomeados
+                headers = rows[0].split('\t').map(h => h.trim().toLowerCase());
+                startIndex = 1; // Pular o cabeçalho nos dados
+            } else {
+                // Não tem cabeçalho, começa a iterar os dados desde a primeira linha
+                const colCount = rows[0].split('\t').length;
+                for(let c = 1; c <= colCount; c++) {
+                    headers.push(c.toString());
+                }
+                startIndex = 0; 
+            }
+            
+            let sqlOutput = '';
+
+            // Itera a partir da linha correta (0 ou 1)
+            for (let i = startIndex; i < rows.length; i++) {
+                const columns = rows[i].split('\t');
+                let rowSql = template;
+                
+                // --- DETECÇÃO MÁGICA AUTOMÁTICA DE IDs ---
+                // Se o template tem {{idusuario}} ou {{idgrupo}}, vasculha a linha inteira atrás de IDs!
+                const hasIdUsuario = /{{idusuario}}/i.test(rowSql);
+                const hasIdGrupo = /{{idgrupo}}/i.test(rowSql);
+                
+                if (hasIdUsuario || hasIdGrupo) {
+                    const guidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/i;
+                    let guidsEncontrados = columns.map(c => c.trim()).filter(c => guidRegex.test(c));
+                    
+                    if (guidsEncontrados.length >= 1) rowSql = rowSql.replace(/{{idusuario}}/gi, guidsEncontrados[0]);
+                    if (guidsEncontrados.length >= 2) rowSql = rowSql.replace(/{{idgrupo}}/gi, guidsEncontrados[1]);
+                }
+                
+                // Substitui as variáveis no template pelos valores
+                // Podemos substituir por nome {{nome}} e por index {{1}} simultaneamente
+                for (let index = 0; index < Math.max(headers.length, columns.length); index++) {
+                    const val = columns[index] ? columns[index].trim() : '';
+                    
+                    // Substitui o cabeçalho nomeado se existir (ex: {{nome}})
+                    if (hasHeadersCheckbox && headers[index]) {
+                        const regexNome = new RegExp(`{{${headers[index]}}}`, 'gi');
+                        rowSql = rowSql.replace(regexNome, val);
+                    }
+                    
+                    // Substitui SEMPRE por posição da coluna ex: {{1}}
+                    const positionIndex = (index + 1).toString();
+                    const regexPos = new RegExp(`{{${positionIndex}}}`, 'g');
+                    rowSql = rowSql.replace(regexPos, val);
+                }
+                
+                sqlOutput += rowSql + '\n';
+            }
+
+            outputArea.value = sqlOutput;
+            copyBtn.innerText = "Copiar Tudo";
+            copyBtn.style.backgroundColor = "transparent";
+            copyBtn.style.color = "var(--success-color)";
+        }
+
+        function copyToClipboard() {
+            const outputArea = document.getElementById('output');
+            if (!outputArea.value) return;
+
+            outputArea.select();
+            outputArea.setSelectionRange(0, 9999999); /* Para dispositivos móveis */
+
+            navigator.clipboard.writeText(outputArea.value).then(() => {
+                const btn = document.getElementById('copyBtn');
+                btn.innerText = "Copiado! ✓";
+                btn.style.backgroundColor = "var(--success-color)";
+                btn.style.color = "white";
+                
+                setTimeout(() => {
+                    btn.innerText = "Copiar Tudo";
+                    btn.style.backgroundColor = "transparent";
+                    btn.style.color = "var(--success-color)";
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
