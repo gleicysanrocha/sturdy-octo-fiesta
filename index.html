@@ -10,12 +10,28 @@
             --bg-color: #0f172a;
             --panel-bg: rgba(30, 41, 59, 0.7);
             --border-color: rgba(255, 255, 255, 0.1);
+            --border-solid: #334155;
             --text-primary: #f8fafc;
             --text-secondary: #94a3b8;
             --accent-color: #3b82f6;
             --accent-hover: #2563eb;
             --accent-glow: rgba(59, 130, 246, 0.5);
             --success-color: #10b981;
+            --textarea-bg: rgba(15, 23, 42, 0.6);
+        }
+
+        :root.light-mode {
+            --bg-color: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --border-solid: #cbd5e1;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --accent-glow: rgba(37, 99, 235, 0.2);
+            --success-color: #059669;
+            --textarea-bg: rgba(255, 255, 255, 0.8);
         }
 
         * {
@@ -106,8 +122,8 @@
         textarea {
             width: 100%;
             height: 200px;
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid var(--border-color);
+            background: var(--textarea-bg);
+            border: 1px solid var(--border-solid);
             border-radius: 8px;
             padding: 1rem;
             color: var(--text-primary);
@@ -140,6 +156,10 @@
             cursor: pointer;
             transition: all 0.3s ease;
             box-shadow: 0 4px 6px -1px var(--accent-glow), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
         }
 
         button:hover {
@@ -183,9 +203,64 @@
             box-shadow: none;
             transform: none;
         }
+
+        /* Toolbar styles */
+        .toolbar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+            align-items: stretch;
+            flex-wrap: wrap;
+        }
+
+        .toolbar select {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.6rem;
+            background: var(--textarea-bg);
+            border: 1px solid var(--border-solid);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .toolbar-btn {
+            padding: 0 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            box-shadow: none;
+            font-weight: 500;
+        }
+        
+        .toolbar-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            box-shadow: none;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(128, 128, 128, 0.1);
+            transform: none;
+        }
     </style>
 </head>
 <body>
+    <button id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()">☀️ Modo Claro</button>
 
     <div class="container">
         <div class="header">
@@ -195,19 +270,16 @@
 
         <div class="grid">
             <div class="input-group">
-                <div style="display:flex; justify-content: space-between; align-items:flex-end;">
-                    <label style="margin-bottom:0.5rem; display:block;">
-                        1. Template do Script SQL
-                        <span class="help-text">Use {{nome_da_coluna}} como variável</span>
-                    </label>
-                    <div style="margin-bottom: 0.5rem;">
-                        <button onclick="saveCustomPreset()" style="background-color: var(--success-color); padding: 0.4rem 1rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem;" title="Salvar seu texto atual na caixa como um Novo Preset">💾 Salvar Novo</button>
-                        <button onclick="editPresetName()" id="editPresetBtn" style="background-color: #3b82f6; padding: 0.4rem 0.8rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem;" title="Renomear este script">✏️ Renomear</button>
-                        <button onclick="deleteCustomPreset()" id="deletePresetBtn" style="background-color: #ef4444; padding: 0.4rem 0.8rem; border-radius: 6px; box-shadow:none; font-size: 0.85rem; display:none;" title="Excluir o script selecionado">🗑️ Excluir</button>
-                    </div>
+                <label style="margin-bottom:0.5rem; display:block;">
+                    1. Template do Script SQL
+                    <span class="help-text">Use {{nome_da_coluna}} como variável</span>
+                </label>
+                <div class="toolbar">
+                    <select id="templatePreset" onchange="changePreset()"></select>
+                    <button onclick="saveCustomPreset()" class="toolbar-btn" style="background-color: var(--success-color);" title="Salvar como um Novo Preset">💾 Salvar Novo</button>
+                    <button onclick="editPresetName()" id="editPresetBtn" class="toolbar-btn" style="background-color: #3b82f6;" title="Renomear este script">✏️ Renomear</button>
+                    <button onclick="deleteCustomPreset()" id="deletePresetBtn" class="toolbar-btn" style="background-color: #ef4444; display:none;" title="Excluir">🗑️ Excluir</button>
                 </div>
-                <select id="templatePreset" onchange="changePreset()" style="margin-bottom: 0.8rem; padding: 0.6rem; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-weight: 500; font-size: 0.95rem; cursor: pointer; outline: none;">
-                </select>
                 <textarea id="template" placeholder="Ex: insert into tabela values ('{{nome}}', '{{cpf}}');"></textarea>
             </div>
 
@@ -275,6 +347,12 @@
         let presets = {};
 
         document.addEventListener("DOMContentLoaded", () => {
+            // Load theme
+            if (localStorage.getItem('sqlGeneratorTheme') === 'light') {
+                document.documentElement.classList.add('light-mode');
+                document.getElementById('themeToggleBtn').innerText = '🌙 Modo Escuro';
+            }
+
             loadPresets();
             // Default select on first load
             if(!document.getElementById('templatePreset').value || document.getElementById('templatePreset').value === 'custom') {
@@ -282,6 +360,20 @@
                 changePreset();
             }
         });
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const btn = document.getElementById('themeToggleBtn');
+            html.classList.toggle('light-mode');
+            
+            if (html.classList.contains('light-mode')) {
+                localStorage.setItem('sqlGeneratorTheme', 'light');
+                btn.innerText = '🌙 Modo Escuro';
+            } else {
+                localStorage.setItem('sqlGeneratorTheme', 'dark');
+                btn.innerText = '☀️ Modo Claro';
+            }
+        }
 
         function loadPresets() {
             presets = JSON.parse(JSON.stringify(basePresets)); // Copia limpa
